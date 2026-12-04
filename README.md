@@ -1,38 +1,50 @@
-# Matriz de cortes e roteiro de montagem
+# Assistente de edição de vídeo
 
-## Inventário de fontes
+Skills em português para preparar, editar e retomar projetos de vídeo com agentes de IA.
 
-Use uma tabela com `fonte_id`, caminho relativo à raiz, papel, falante, produto, grupo de sincronização, ângulo, áudio principal, deslocamento para a referência, FPS, duração, SRT e status. Defina o sinal do deslocamento explicitamente e valide a conversão nos dois sentidos. Exemplo de convenção: se um evento aparece em 00:00:12.400 no ângulo B e em 00:00:10.000 na referência, o mesmo evento ocorre na fonte B no tempo de referência + 2,400 s.
+| Skill | Função |
+|---|---|
+| `assistente-de-edicao-de-video` | Recebe o pedido, identifica o formato, aciona as outras skills e registra renders aprovados. |
+| `organizar-edicao-de-video` | Organiza o material recebido, incluindo `Fala` e `Apoio` do Drive. Documenta o contexto na raiz do projeto. |
+| `editar-talking-heads` | Prepara SRTs, matriz de cortes e roteiro. Orienta a montagem no Premiere e o uso opcional do After Effects. |
 
-Um ângulo alternativo pode receber vídeo de B e áudio de uma fonte de som direto. Dê um ID a cada arquivo. Identifique takes separados antes de aproveitar uma fala parecida em outro enquadramento.
+## Formatos da RPR
 
-## Matriz de cortes em CSV
+O assistente oferece oito formatos. Talking Heads tem uma skill de montagem. Voice-over, edição simples com letterings, edição + estimulante, eventos, trend, motion a partir de PSD e motion no vídeo completo têm planejamento guiado e referências no [catálogo](skills/assistente-de-edicao-de-video/references/formatos.md).
 
-Use UTF-8, uma linha por evento executável e uma versão por entregável quando duração ou proporção mudar. Use uma linha para cada evento adicional com tempo próprio, como B-roll ou GC, vinculada à fala por `bloco`. Marque a trilha ou a camada para permitir sobreposição intencional. Nos exemplos, `V1` contém A-roll, `A1` contém a fala, `V2` contém B-roll e `V3` contém gráficos.
+## Instalar no Antigravity e no Claude Code
 
-```csv
-id,bloco,tipo,trilha,fonte_id,falante,produto,origem_in,origem_out,seq_in,seq_out,duracao_s,texto,nota,status
-C001,B01,A_ROLL,V1,A001,Ana,Produto A,00:00:12.000,00:00:16.200,00:00:00.000,00:00:04.200,4.200,,Plano principal,confirmado
-C002,B01,FALA,A1,S001,Ana,Produto A,00:00:10.000,00:00:14.200,00:00:00.000,00:00:04.200,4.200,"No início, a equipe fazia tudo manualmente.",Áudio principal do mesmo take,confirmado
-C003,B01,B_ROLL,V2,B003,,Produto A,00:00:03.000,00:00:05.400,00:00:01.000,00:00:03.400,2.400,,Detalhe da atividade com áudio original silenciado,confirmado
-C004,B01,GC,V3,,,,,,00:00:00.400,00:00:03.200,2.800,Ana | Operações,Confirmar grafia e cargo,pendente
+Com Git e Python 3 instalados, clone o repositório e execute o instalador na raiz.
+
+```sh
+git clone https://github.com/PlazaCC/video-edit-skills.git assistente-edicao-video
+cd assistente-edicao-video
+python3 install.py
 ```
 
-Os dados do exemplo são fictícios. Registre a convenção temporal no começo do roteiro. Na matriz, use `HH:MM:SS.mmm`, tempos de origem relativos ao início do arquivo e Out exclusivo. Se a ferramenta usar timecode absoluto ou outro formato, converta apenas na chamada. Alinhe cortes de imagem ao frame da sequência considerando o FPS efetivo. Confirme a base de tempo e o tratamento de drop-frame se houver timecode SMPTE. Use vírgula para os milissegundos dentro do SRT.
+No Windows, use `py -3 install.py`. Se você tiver baixado o ZIP do repositório, extraia e execute o instalador dentro da pasta extraída.
 
-Aponte a fala literal com base no áudio ou no SRT. Deixe texto novo em uma linha de GC, narração proposta ou cartela. Marque `pendente` quando fonte, tempo ou grafia estiverem sem validação. Antes de montar, confira se In é menor que Out, se os cortes estão dentro das fontes, se a duração bate com os tempos da sequência e se não há intervalos involuntários. Calcule a duração total pelo último Out da sequência, sem somar as camadas sobrepostas.
+Sem argumentos, o instalador copia as skills para os dois aplicativos. Use `--target antigravity` ou `--target claude-code` para escolher um. Os destinos padrão são `~/.gemini/config/skills/` e `~/.claude/skills/`. Se `CLAUDE_CONFIG_DIR` estiver definido, o instalador usa a pasta `skills/` desse local. A versão anterior é preservada na pasta vizinha `skills-backups/` quando for substituída.
 
-## Roteiro de montagem em Markdown
+Para atualizar, execute na cópia clonada:
 
-- **Identificação.** Projeto, versão, formato, canal, proporção, FPS e duração prevista.
-- **Intenção.** Assunto ou produto, público, mensagem, contexto e CTA quando aplicável. Marque inferências para revisão.
-- **Blocos.** Para cada bloco, informe ID, posição aproximada, função editorial, falante, produto, fala de referência, imagem de apoio, entrada de GC e IDs da matriz.
-- **Pendências.** Aponte material faltante, dúvidas de produto, trechos sem sync verificado e confirmações de texto ou imagem.
-- **Ajustes.** Registre mudanças pedidas pelo usuário por versão e sincronize os IDs e tempos com a matriz.
+```sh
+git pull --ff-only
+python3 install.py
+```
 
-| Tipo de peça | O que priorizar |
-|---|---|
-| Entrevista | Resposta compreensível no contexto. Preserve a pergunta ou recupere seu contexto quando a resposta depender dela. |
-| Depoimento | Experiência e credibilidade do falante. Preserve o que a pessoa atribui à própria experiência. |
-| Corte de podcast | Trecho autossuficiente, sujeito da conversa identificado, afirmação ou história com desfecho. Use as reações quando ajudarem a entender a troca. |
-| Roteiro lido | Compare takes por frase ou bloco. Guarde a intenção e a ordem do roteiro quando obrigatórias. Cubra junções visíveis com outro ângulo ou imagem pertinente. |
+## Instalar no Claude.ai ou no Cowork
+
+Gere os ZIPs individuais:
+
+```sh
+python3 install.py --zips dist
+```
+
+No Windows, use `py -3 install.py --zips dist`. Envie os três ZIPs de `dist/` em **Personalizar → Habilidades → + → Criar habilidade → Carregar uma habilidade**. Ao atualizar, gere os ZIPs de novo e atualize as skills no Claude. Comece com “Quero editar um vídeo”.
+
+## Acrescentar um formato
+
+Adicione a skill em `skills/nome-do-formato/SKILL.md` e cadastre o formato em `skills/assistente-de-edicao-de-video/references/formatos.md`. O instalador e o gerador de ZIPs incluem as novas pastas que contêm um `SKILL.md`.
+
+Use o repositório para versionar as skills. Os projetos, mídias, documentos `AGENTS.md` e `CLAUDE.md` de cada job e fichas de aprovação ficam nas respectivas pastas de trabalho ou no destino compartilhado autorizado. Os MCPs do Premiere e do After Effects precisam estar configurados no ambiente que executará a edição.
